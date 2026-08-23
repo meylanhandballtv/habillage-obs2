@@ -284,8 +284,14 @@
     letter-spacing: 0.05em;
   }
 
-  .btn-period {
+  .period-nav {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
     margin-top: 6px;
+  }
+
+  .btn-period {
     background: var(--surface2);
     border: 1px solid var(--border);
     color: var(--text);
@@ -571,11 +577,11 @@
     <div class="team-inputs">
       <div class="team-input-group">
         <label>Domicile</label>
-        <input id="input-home" type="text" placeholder="DOMICILE" maxlength="20">
+        <input id="input-home" type="text" placeholder="DOMICILE" maxlength="33">
       </div>
       <div class="team-input-group">
         <label>Extérieur</label>
-        <input id="input-away" type="text" placeholder="EXTÉRIEUR" maxlength="20">
+        <input id="input-away" type="text" placeholder="EXTÉRIEUR" maxlength="33">
       </div>
       <button class="btn-apply" onclick="applyNames()">Appliquer</button>
     </div>
@@ -613,7 +619,10 @@
     </div>
     <div class="period-block">
       <div class="period-label" id="ctrl-period">1ÈRE MI-TEMPS</div>
-      <button class="btn-period" onclick="nextPeriodCtrl()">Période suivante <span class="shortcut-hint">P</span></button>
+      <div class="period-nav">
+        <button class="btn-period" onclick="previousPeriodCtrl()">◀ Précédente <span class="shortcut-hint">⇧P</span></button>
+        <button class="btn-period" onclick="nextPeriodCtrl()">Suivante ▶ <span class="shortcut-hint">P</span></button>
+      </div>
       <div class="period-duration">
         <label for="input-period-duration">Durée (min)</label>
         <input type="number" id="input-period-duration" min="1" max="60" value="30" onchange="setPeriodDuration()">
@@ -695,6 +704,7 @@
     <div class="section-title" style="margin-bottom:0;margin-right:8px;">Temps mort</div>
     <button class="btn-timeout" id="btn-timeout-home" onclick="toggleTimeoutCtrl('home')">⏸ Domicile <span class="shortcut-hint">T</span></button>
     <button class="btn-timeout" id="btn-timeout-away" onclick="toggleTimeoutCtrl('away')">⏸ Extérieur <span class="shortcut-hint">Y</span></button>
+    <button class="btn-timeout" id="btn-trc" onclick="toggleTrcCtrl()">🟧 TRC <span class="shortcut-hint">U</span></button>
   </div>
 
   <!-- ACTIONS DIVERSES -->
@@ -708,13 +718,15 @@
     <div class="kb-grid">
       <div class="kb-row"><span class="kb-key">Espace</span><span class="kb-desc">Démarrer / pause chrono</span></div>
       <div class="kb-row"><span class="kb-key">R</span><span class="kb-desc">Remettre le chrono à zéro</span></div>
-      <div class="kb-row"><span class="kb-key">P</span><span class="kb-desc">Période suivante (…3 = tirs au but)</span></div>
+      <div class="kb-row"><span class="kb-key">P</span><span class="kb-desc">Période suivante (...3 = tirs au but)</span></div>
+      <div class="kb-row"><span class="kb-key">⇧P</span><span class="kb-desc">Période précédente</span></div>
       <div class="kb-row"><span class="kb-key">Q</span><span class="kb-desc">But domicile</span></div>
       <div class="kb-row"><span class="kb-key">⇧Q</span><span class="kb-desc">Annuler but domicile</span></div>
       <div class="kb-row"><span class="kb-key">E</span><span class="kb-desc">But extérieur</span></div>
       <div class="kb-row"><span class="kb-key">⇧E</span><span class="kb-desc">Annuler but extérieur</span></div>
       <div class="kb-row"><span class="kb-key">T</span><span class="kb-desc">Temps mort domicile</span></div>
       <div class="kb-row"><span class="kb-key">Y</span><span class="kb-desc">Temps mort extérieur</span></div>
+      <div class="kb-row"><span class="kb-key">U</span><span class="kb-desc">TRC (bascule simple, sans décompte)</span></div>
       <div class="kb-row"><span class="kb-key">V</span><span class="kb-desc">Masquer / afficher l'overlay</span></div>
       <div class="kb-row"><span class="kb-key">2</span><span class="kb-desc">Carton rouge domicile (→ 2min auto)</span></div>
       <div class="kb-row"><span class="kb-key">3</span><span class="kb-desc">2 minutes domicile</span></div>
@@ -740,7 +752,7 @@
     homeSanctions: {red:0,min2:0},
     awaySanctions: {red:0,min2:0},
     timerSeconds: 0, timerRunning: false,
-    period: 1, periodDurationMinutes: 30, timeout: false, timeoutTeam: null, visible: true,
+    period: 1, periodDurationMinutes: 30, timeout: false, timeoutTeam: null, trc: false, visible: true,
   };
 
   let timerIv = null;
@@ -783,7 +795,10 @@
         break;
       }
       case 'period': {
-        ctrl.period = Math.min(ctrl.period + 1, 3);
+        // dir vaut 1 (période suivante) ou -1 (période précédente) ; 1 par défaut
+        // pour rester compatible avec un ancien overlay qui n'enverrait pas de dir.
+        const dir = (payload && payload.dir === -1) ? -1 : 1;
+        ctrl.period = Math.min(Math.max(ctrl.period + dir, 1), 3);
         const labels = ['', '1ÈRE MI-TEMPS', '2ÈME MI-TEMPS', 'TIRS AU BUT'];
         document.getElementById('ctrl-period').textContent = labels[ctrl.period] || 'TIRS AU BUT';
         break;
@@ -809,6 +824,13 @@
           }, 60000);
         }
         // Le chrono ne redémarre jamais automatiquement, ni à l'échéance ni à l'arrêt manuel.
+        break;
+      }
+      case 'trc': {
+        // TRC (Temps de Régulation Comportemental) : simple bascule visuelle,
+        // aucun décompte, aucun effet sur le chrono du match.
+        ctrl.trc = !ctrl.trc;
+        document.getElementById('btn-trc').classList.toggle('active', ctrl.trc);
         break;
       }
       case 'visibility': {
@@ -873,7 +895,8 @@
     }
   }
 
-  function nextPeriodCtrl()       { send('period',{}); }
+  function nextPeriodCtrl()     { send('period',{dir:1}); }
+  function previousPeriodCtrl() { send('period',{dir:-1}); }
   function toggleTimeoutCtrl(team) {
     // L'overlay ne fait qu'un toggle simple sur 'timeout' : si un temps mort
     // est déjà actif pour l'autre équipe, on l'éteint d'abord avant d'activer le nouveau.
@@ -882,6 +905,7 @@
     }
     send('timeout', { team });
   }
+  function toggleTrcCtrl()        { send('trc',{}); }
   function toggleVisibilityCtrl() { send('visibility',{}); }
 
   function applyNames() {
@@ -898,9 +922,10 @@
     switch(e.key) {
       case ' ': e.preventDefault(); send('timer',{cmd: ctrl.timerRunning ? 'pause':'start'}); break;
       case 'r': case 'R': send('timer',{cmd:'reset'}); break;
-      case 'p': case 'P': nextPeriodCtrl(); break;
+      case 'p': case 'P': shift ? previousPeriodCtrl() : nextPeriodCtrl(); break;
       case 'q': case 'Q': send('score',{team:'home',delta:shift?-1:1}); break;
       case 'e': case 'E': send('score',{team:'away',delta:shift?-1:1}); break;
+      case 'u': case 'U': toggleTrcCtrl(); break;
       case 'v': case 'V': toggleVisibilityCtrl(); break;
       case 't': case 'T': toggleTimeoutCtrl('home'); break;
       case 'y': case 'Y': toggleTimeoutCtrl('away'); break;
