@@ -1,292 +1,340 @@
 <!DOCTYPE html>
 <html lang="fr">
+
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=1920, height=1080">
-<title>Handball Overlay</title>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
-<style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1920, height=1080">
+  <title>Handball Overlay</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@400;500;600&display=swap"
+    rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
 
-  body {
-    width: 1920px;
-    height: 1080px;
-    background: transparent;
-    font-family: 'Barlow Condensed', sans-serif;
-    overflow: hidden;
-  }
+    body {
+      width: 1920px;
+      height: 1080px;
+      background: transparent;
+      font-family: 'Barlow Condensed', sans-serif;
+      overflow: hidden;
+    }
 
-  /* ── SCOREBOARD ── */
-  #scoreboard {
-    position: absolute;
-    bottom: 48px;
-    left: 50%;
-    transform: translateX(-50%);
-    display: flex;
-    align-items: stretch;
-    height: 72px;
-    filter: drop-shadow(0 4px 24px rgba(0,0,0,0.7));
-    transition: opacity 0.3s ease, transform 0.3s ease;
-  }
+    /* ── SCOREBOARD ── */
+    #scoreboard {
+      position: absolute;
+      bottom: 48px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: stretch;
+      height: 72px;
+      filter: drop-shadow(0 4px 24px rgba(0, 0, 0, 0.7));
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
 
-  #scoreboard.hidden {
-    opacity: 0;
-    transform: translateX(-50%) translateY(12px);
-    pointer-events: none;
-  }
+    #scoreboard.hidden {
+      opacity: 0;
+      transform: translateX(-50%) translateY(12px);
+      pointer-events: none;
+    }
 
-  /* Team blocks */
-  .team-block {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    padding: 0 30px;
-    background: rgba(10, 10, 10, 0.92);
-    min-width: 280px;
-  }
+    /* Team blocks */
+    .team-block {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 0 30px;
+      background: rgba(43, 87, 155, 0.92);
+      min-width: 580px;
+    }
 
-  .team-name {
-    font-size: 28px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    color: #FFFFFF;
-    text-transform: uppercase;
-    white-space: nowrap;
-    max-width: 220px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
+    .team-name {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #FFFFFF;
+      text-transform: uppercase;
+      white-space: nowrap;
+      max-width: 520px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
 
-  /* Sanctions strip inside team block */
-  .sanctions {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    margin-left: auto;
-  }
+    /* Badges 2 minutes : positionnés hors du flux du bandeau (n'affectent jamais sa largeur/centrage),
+     empilés verticalement, au bout du côté correspondant */
+    .min2-badges {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      pointer-events: none;
+    }
 
-  .sanction-badge {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
-    font-size: 11px;
-    font-weight: 700;
-    font-family: 'Barlow', sans-serif;
-    letter-spacing: 0.02em;
-    padding: 2px 5px;
-    border-radius: 2px;
-    min-width: 22px;
-    height: 20px;
-    line-height: 1;
-  }
+    .min2-badges:empty {
+      display: none;
+    }
 
-  .badge-red    { background: #D92B2B; color: #fff; }
-  .badge-2min   { background: #FF6B00; color: #fff; }
+    #home-min2-badges {
+      right: 100%;
+      margin-right: 12px;
+      align-items: flex-end;
+    }
 
-  .badge-zero { opacity: 0.25; }
+    #away-min2-badges {
+      left: 100%;
+      margin-left: 12px;
+      align-items: flex-start;
+    }
 
-  /* Center score area */
-  #score-center {
-    display: flex;
-    align-items: stretch;
-    background: rgba(10, 10, 10, 0.96);
-    border-left: 1px solid rgba(255,255,255,0.08);
-    border-right: 1px solid rgba(255,255,255,0.08);
-  }
+    .min2-chip {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 40px;
+      height: 24px;
+      padding: 0 8px;
+      background: #C8181E;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
+      border-radius: 3px;
+    }
 
-  .score-digit {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 48px;
-    font-weight: 800;
-    color: #FFFFFF;
-    letter-spacing: -0.01em;
-    width: 72px;
-    padding: 0 4px;
-  }
+    /* Sanctions strip inside team block */
+    .sanctions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-left: auto;
+    }
 
-  .score-sep {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 36px;
-    font-weight: 400;
-    color: rgba(255,255,255,0.3);
-    padding: 0 4px;
-  }
+    .sanction-badge {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: 'Barlow', sans-serif;
+      letter-spacing: 0.02em;
+      padding: 2px 5px;
+      border-radius: 2px;
+      min-width: 22px;
+      height: 20px;
+      line-height: 1;
+    }
 
-  /* Timer block */
-  #timer-block {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    background: #C8181E;
-    padding: 0 18px;
-    min-width: 90px;
-  }
+    .badge-red {
+      background: #D92B2B;
+      color: #fff;
+    }
 
-  #timer-display {
-    font-size: 28px;
-    font-weight: 800;
-    color: #fff;
-    letter-spacing: 0.04em;
-    line-height: 1;
-  }
+    .badge-2min {
+      background: #FF6B00;
+      color: #fff;
+    }
 
-  #period-label {
-    font-size: 10px;
-    font-weight: 600;
-    color: rgba(255,255,255,0.75);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    margin-top: 3px;
-  }
+    .badge-zero {
+      opacity: 0.25;
+    }
 
-  /* Home team is left, reversed layout */
-  #team-home {
-    flex-direction: row-reverse;
-  }
-  #team-home .team-name {
-    text-align: right;
-  }
-  #team-home .sanctions {
-    margin-left: 0;
-    margin-right: auto;
-  }
+    /* Center score area */
+    #score-center {
+      display: flex;
+      align-items: stretch;
+      background: rgba(43, 87, 155, 0.96);
+      border-left: 1px solid rgba(255, 255, 255, 0.08);
+      border-right: 1px solid rgba(255, 255, 255, 0.08);
+    }
 
-  /* ── TIMEOUT BANNER ── */
-  #timeout-banner {
-    position: absolute;
-    top: 38px;
-    left: 50%;
-    transform: translateX(-50%);
-    background: rgba(10,10,10,0.92);
-    border-left: 4px solid #C8181E;
-    padding: 10px 28px;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.3s ease;
-    filter: drop-shadow(0 4px 12px rgba(0,0,0,0.5));
-  }
+    .score-digit {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 48px;
+      font-weight: 800;
+      color: #FFFFFF;
+      letter-spacing: -0.01em;
+      width: 72px;
+      padding: 0 4px;
+    }
 
-  #timeout-banner.show {
-    opacity: 1;
-  }
+    .score-sep {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 36px;
+      font-weight: 400;
+      color: rgba(255, 255, 255, 0.3);
+      padding: 0 4px;
+    }
 
-  #timeout-label {
-    font-size: 18px;
-    font-weight: 800;
-    color: #C8181E;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
+    /* Timer block */
+    #timer-block {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgb(49,120,240);
+      padding: 0 18px;
+      min-width: 90px;
+    }
 
-  #timeout-team {
-    font-size: 18px;
-    font-weight: 600;
-    color: #FFFFFF;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-  }
+    #timer-display {
+      font-size: 28px;
+      font-weight: 800;
+      color: #fff;
+      letter-spacing: 0.04em;
+      line-height: 1;
+    }
 
-  #timeout-timer {
-    font-size: 18px;
-    font-weight: 700;
-    color: #FFFFFF;
-    margin-left: 8px;
-    font-variant-numeric: tabular-nums;
-  }
+    #period-label {
+      font-size: 10px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.75);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-top: 3px;
+    }
 
-  /* ── EXCLUSION TICKER ── */
-  #exclusion-ticker {
-    position: absolute;
-    top: 52px;
-    right: 40px;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    pointer-events: none;
-  }
+    /* TRC badge — bascule visuelle simple, sans décompte */
+    #trc-badge {
+      position: absolute;
+      top: -13px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #FF6B00;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      padding: 2px 8px;
+      border-radius: 2px;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      pointer-events: none;
+      white-space: nowrap;
+    }
 
-  .exclusion-chip {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    background: rgba(10,10,10,0.88);
-    border-left: 3px solid #FF6B00;
-    padding: 5px 10px 5px 8px;
-    font-size: 13px;
-    font-weight: 600;
-    color: #fff;
-    letter-spacing: 0.04em;
-    animation: chipIn 0.3s ease, chipOut 0.4s ease 119.6s forwards;
-  }
+    #trc-badge.active {
+      opacity: 1;
+    }
 
-  .exclusion-chip .chip-time {
-    font-size: 11px;
-    color: #FF6B00;
-    font-weight: 700;
-  }
+    /* Home team is left, reversed layout */
+    #team-home {
+      flex-direction: row-reverse;
+    }
 
-  @keyframes chipIn {
-    from { opacity: 0; transform: translateX(20px); }
-    to   { opacity: 1; transform: translateX(0); }
-  }
+    #team-home .team-name {
+      text-align: right;
+    }
 
-  @keyframes chipOut {
-    to { opacity: 0; transform: translateX(20px); }
-  }
+    #team-home .sanctions {
+      margin-left: 0;
+      margin-right: auto;
+    }
 
-</style>
+    /* ── TIMEOUT BANNER ── */
+    #timeout-banner {
+      position: absolute;
+      top: 38px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(10, 10, 10, 0.92);
+      border-left: 4px solid #C8181E;
+      padding: 10px 28px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+      filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.5));
+    }
+
+    #timeout-banner.show {
+      opacity: 1;
+    }
+
+    #timeout-label {
+      font-size: 18px;
+      font-weight: 800;
+      color: #C8181E;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    #timeout-team {
+      font-size: 18px;
+      font-weight: 600;
+      color: #FFFFFF;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    #timeout-timer {
+      font-size: 18px;
+      font-weight: 700;
+      color: #FFFFFF;
+      margin-left: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
 </head>
+
 <body>
 
-<!-- Timeout banner -->
-<div id="timeout-banner">
-  <span id="timeout-label">⏸ TEMPS MORT</span>
-  <span id="timeout-team"></span>
-  <span id="timeout-timer">1:00</span>
-</div>
-
-<!-- Exclusion ticker (2 min chips) -->
-<div id="exclusion-ticker"></div>
-
-<!-- Main scoreboard -->
-<div id="scoreboard">
-
-  <!-- Home team -->
-  <div class="team-block" id="team-home">
-    <span class="team-name" id="home-name">DOMICILE</span>
+  <!-- Timeout banner -->
+  <div id="timeout-banner">
+    <span id="timeout-label">⏸ TEMPS MORT</span>
+    <span id="timeout-team"></span>
+    <span id="timeout-timer">1:00</span>
   </div>
 
-  <!-- Score center -->
-  <div id="score-center">
-    <div class="score-digit" id="home-score">0</div>
-       <!-- Timer -->
-       <div id="timer-block">
-          <div id="timer-display">00:00</div>
-          <div id="period-label">1ÈRE MI-TEMPS</div>
+  <!-- Main scoreboard -->
+  <div id="scoreboard">
+
+    <!-- Badges 2 minutes domicile (à l'extérieur, au bout du bandeau) -->
+    <div class="min2-badges" id="home-min2-badges"></div>
+
+    <!-- Home team -->
+    <div class="team-block" id="team-home">
+      <span class="team-name" id="home-name">DOMICILE</span>
     </div>
-    <div class="score-digit" id="away-score">0</div>
+
+    <!-- Score center -->
+    <div id="score-center">
+      <div class="score-digit" id="home-score">0</div>
+      <!-- Timer -->
+      <div id="timer-block">
+        <div id="trc-badge">TRC</div>
+        <div id="timer-display">00:00</div>
+        <div id="period-label">1ÈRE MI-TEMPS</div>
+      </div>
+      <div class="score-digit" id="away-score">0</div>
+    </div>
+
+    <!-- Away team -->
+    <div class="team-block" id="team-away">
+      <span class="team-name" id="away-name">EXTÉRIEUR</span>
+    </div>
+
+    <!-- Badges 2 minutes extérieur (à l'extérieur, au bout du bandeau) -->
+    <div class="min2-badges" id="away-min2-badges"></div>
+
   </div>
 
-  
-
-  <!-- Away team -->
-  <div class="team-block" id="team-away">
-    <span class="team-name" id="away-name">EXTÉRIEUR</span>
-  </div>
-
-</div>
-
-<script>
-// ── STATE ──
+  <script>
+    // ── STATE ──
 const state = {
   homeScore: 0, awayScore: 0,
   homeSanctions: { red:0, min2:0 },
@@ -296,6 +344,7 @@ const state = {
   period: 1,
   scoreboardVisible: true,
   timeoutActive: false,
+  trcActive: false,
 };
 
 let timerInterval = null;
@@ -317,8 +366,10 @@ function pauseTimer()  { if (state.timerRunning)  { state.timerRunning = false; 
 function toggleTimer() { state.timerRunning ? pauseTimer() : startTimer(); }
 function resetTimer()  { pauseTimer(); state.timerSeconds = 0; document.getElementById('timer-display').textContent = '00:00'; }
 
-function nextPeriod() {
-  state.period = state.period >= 3 ? 3 : state.period + 1;
+// dir vaut 1 (période suivante) ou -1 (période précédente) ; 1 par défaut
+// pour rester compatible avec un ancien appel sans argument.
+function nextPeriod(dir = 1) {
+  state.period = Math.min(Math.max(state.period + dir, 1), 3);
   const labels = ['', '1ÈRE MI-TEMPS', '2ÈME MI-TEMPS', 'TIRS AU BUT'];
   document.getElementById('period-label').textContent = labels[state.period] || 'TIRS AU BUT';
 }
@@ -347,24 +398,22 @@ function addSanction(team, type, delta=1) {
   }
 }
 
-// ── EXCLUSION CHIPS ──
+// ── BADGES 2 MINUTES (collés au bandeau, hors de son flux) ──
 function addExclusionChip(team) {
-  const ticker = document.getElementById('exclusion-ticker');
+  const container = document.getElementById(team === 'home' ? 'home-min2-badges' : 'away-min2-badges');
   const chip = document.createElement('div');
-  chip.className = 'exclusion-chip';
-  const teamName = team === 'home'
-    ? document.getElementById('home-name').textContent
-    : document.getElementById('away-name').textContent;
-  chip.innerHTML = `<span class="chip-time">2:00</span> Exclusion — ${teamName}`;
-  ticker.appendChild(chip);
+  chip.className = 'min2-chip';
+  chip.textContent = '2:00';
+  container.appendChild(chip);
 
-  // countdown inside chip
+  // Le badge ne disparaît que lorsque son propre décompte atteint 0 — jamais avant.
+  // Il se met en pause en même temps que le chrono du match.
   let rem = 120;
   const iv = setInterval(() => {
     if (!state.timerRunning) return;
     rem--;
-    if (rem <= 0) { clearInterval(iv); setTimeout(() => chip.remove(), 400); return; }
-    chip.querySelector('.chip-time').textContent = formatTime(rem);
+    if (rem <= 0) { clearInterval(iv); chip.remove(); return; }
+    chip.textContent = formatTime(rem);
   }, 1000);
 }
 
@@ -429,14 +478,24 @@ function toggleTimeout(payload) {
   }
 }
 
+// ── TRC (Temps de Régulation Comportemental) ──
+// Simple bascule visuelle : premier clic = affichage du badge, second clic = disparition.
+// Aucun décompte, aucun effet sur le chrono du match.
+function toggleTrc() {
+  state.trcActive = !state.trcActive;
+  document.getElementById('trc-badge').classList.toggle('active', state.trcActive);
+}
+
 // ── KEYBOARD BINDINGS ──
 // Space         → Play/Pause timer
 // R             → Reset timer
 // P             → Next period
+// Shift+P       → Previous period
 // Q/E           → Home −1 / +1 score
 // A/D           → Away −1 / +1 score
 // V             → Toggle scoreboard visibility
 // T             → Timeout
+// U             → TRC (bascule simple, sans décompte)
 // Sanctions HOME : 2=carton rouge (→ 2min auto)  5=2min
 // Sanctions AWAY : 7=carton rouge (→ 2min auto)  0=2min
 // Shift+key     → Annuler une sanction (−1)
@@ -448,9 +507,10 @@ document.addEventListener('keydown', (e) => {
   switch(e.key) {
     case ' ':      e.preventDefault(); toggleTimer(); break;
     case 'r': case 'R': resetTimer(); break;
-    case 'p': case 'P': nextPeriod(); break;
+    case 'p': case 'P': nextPeriod(shift ? -1 : 1); break;
     case 'q': case 'Q': addScore('home', shift ? -1 : 1); break;
     case 'e': case 'E': addScore('away', shift ? -1 : 1); break;
+    case 'u': case 'U': toggleTrc(); break;
     case 'v': case 'V': toggleScoreboard(); break;
     case 't': case 'T': toggleTimeout(); break;
     case '2': addSanction('home','red',    shift?-1:1); break;
@@ -468,8 +528,9 @@ bc.onmessage = (e) => {
     case 'score':      addScore(payload.team, payload.delta); break;
     case 'sanction':   addSanction(payload.team, payload.type, payload.delta); break;
     case 'timer':      if(payload.cmd==='start') startTimer(); else if(payload.cmd==='pause') pauseTimer(); else if(payload.cmd==='reset') resetTimer(); break;
-    case 'period':     nextPeriod(); break;
+    case 'period':     nextPeriod(payload && payload.dir === -1 ? -1 : 1); break;
     case 'timeout':    toggleTimeout(payload); break;
+    case 'trc':        toggleTrc(); break;
     case 'visibility': toggleScoreboard(); break;
     case 'setNames':
       if(payload.home) document.getElementById('home-name').textContent = payload.home.toUpperCase();
@@ -477,6 +538,7 @@ bc.onmessage = (e) => {
       break;
   }
 };
-</script>
+  </script>
 </body>
+
 </html>
